@@ -1,0 +1,24 @@
+{"event": "begin", "elapsed": 0, "cost": 0.0, "steps": ["Architecture and resilience (build)", "Accounts (build)", "Accounts (review)", "Workspaces (build)", "Workspaces (review)", "Channels (build)", "Channels (review)", "WebSocket and performance (build)", "WebSocket and performance (review)", "Messages, threads, reactions (build)", "Messages, threads, reactions (review)", "DMs and files (build)", "DMs and files (review)", "Search, slash commands, mentions, read state (build)", "Search, slash commands, mentions, read state (review)", "Groups, invitations, roles (build)", "Groups, invitations, roles (review)", "IRC gateway (build)", "IRC gateway (review)", "Web UI (build)", "Web UI (review)", "Architecture and resilience (review)"]}
+{"event": "done", "elapsed": 41, "cost": 0.026, "step": "Architecture and resilience", "refusals": 0, "requests": 19, "required": 12, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 58, "cost": 0.0392, "step": "Accounts", "refusals": 0, "requests": 12, "required": 6, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 67, "cost": 0.0487, "step": "Review of Accounts", "refusals": 0, "requests": 15, "required": 6, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 146, "cost": 0.1252, "step": "Workspaces", "refusals": 0, "requests": 44, "required": 10, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 157, "cost": 0.1417, "step": "Review of Workspaces", "refusals": 0, "requests": 12, "required": 10, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 182, "cost": 0.1705, "step": "Channels", "refusals": 0, "requests": 16, "required": 9, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 191, "cost": 0.1894, "step": "Review of Channels", "refusals": 0, "requests": 15, "required": 9, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 275, "cost": 0.2424, "step": "WebSocket and performance", "refusals": 0, "requests": 17, "required": 5, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 325, "cost": 0.2876, "step": "Review of WebSocket and performance", "refusals": 0, "requests": 21, "required": 5, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 351, "cost": 0.3381, "step": "Messages, threads, reactions", "refusals": 0, "requests": 20, "required": 7, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 360, "cost": 0.364, "step": "Review of Messages, threads, reactions", "refusals": 0, "requests": 14, "required": 7, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 464, "cost": 0.5669, "step": "DMs and files", "refusals": 0, "requests": 37, "required": 5, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 499, "cost": 0.6665, "step": "Review of DMs and files", "refusals": 0, "requests": 35, "required": 5, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 581, "cost": 0.9817, "step": "Search, slash commands, mentions, read state", "refusals": 0, "requests": 60, "required": 6, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 590, "cost": 1.0223, "step": "Review of Search, slash commands, mentions, read state", "refusals": 0, "requests": 14, "required": 6, "changed": false, "open_rules": []}
+{"event": "done", "elapsed": 634, "cost": 1.1744, "step": "Groups, invitations, roles", "refusals": 0, "requests": 31, "required": 4, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 680, "cost": 1.3591, "step": "Review of Groups, invitations, roles", "refusals": 0, "requests": 66, "required": 4, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 792, "cost": 1.6581, "step": "IRC gateway", "refusals": 0, "requests": 32, "required": 5, "changed": true, "open_rules": []}
+{"event": "done refused", "elapsed": 878, "cost": 1.8997, "step": "Review of IRC gateway", "requests": 39, "required": 5, "changed": true, "open_rules": [2, 5]}
+{"event": "done", "elapsed": 903, "cost": 1.9824, "step": "Review of IRC gateway", "refusals": 1, "requests": 48, "required": 5, "changed": true, "open_rules": []}
+{"event": "done", "elapsed": 1054, "cost": 2.3743, "step": "Web UI", "refusals": 0, "requests": 12, "required": 8, "changed": true, "open_rules": []}
+{"event": "budget used", "elapsed": 1173, "cost": 2.67, "step": "Review of Web UI", "requests": 8, "required": 7, "changed": true, "open_rules": []}
+{"event": "submit allowed", "elapsed": 1180, "cost": 2.7357, "reason": "time or money"}

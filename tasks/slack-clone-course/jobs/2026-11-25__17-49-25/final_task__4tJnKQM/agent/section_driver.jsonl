@@ -1,0 +1,16 @@
+{"event": "begin", "elapsed": 0, "cost": 0.0, "steps": ["Architecture and resilience", "Accounts", "Workspaces", "Channels", "Messages, threads, reactions", "DMs and files", "Search, slash commands, mentions, read state", "Groups, invitations, roles", "WebSocket and performance", "IRC gateway", "Web UI", "Final review 1 of 3", "Final review 2 of 3", "Final review 3 of 3"]}
+{"event": "done", "elapsed": 129, "cost": 0.078, "step": "Architecture and resilience", "requests": 36, "required": 12, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 167, "cost": 0.1309, "step": "Accounts", "requests": 24, "required": 6, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 236, "cost": 0.236, "step": "Workspaces", "requests": 28, "required": 10, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 341, "cost": 0.3559, "step": "Channels", "requests": 50, "required": 9, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 379, "cost": 0.4192, "step": "Messages, threads, reactions", "requests": 19, "required": 7, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 406, "cost": 0.4736, "step": "DMs and files", "requests": 14, "required": 5, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 424, "cost": 0.5161, "step": "Search, slash commands, mentions, read state", "requests": 10, "required": 6, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 458, "cost": 0.5917, "step": "Groups, invitations, roles", "requests": 19, "required": 4, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 483, "cost": 0.6551, "step": "WebSocket and performance", "requests": 6, "required": 5, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 550, "cost": 0.8082, "step": "IRC gateway", "requests": 10, "required": 5, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 638, "cost": 0.9711, "step": "Web UI", "requests": 23, "required": 8, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 674, "cost": 1.0562, "step": "Final review 1 of 3", "requests": 25, "required": 12, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 754, "cost": 1.2898, "step": "Final review 2 of 3", "requests": 43, "required": 12, "changed": true, "refusals": 0}
+{"event": "done", "elapsed": 785, "cost": 1.392, "step": "Final review 3 of 3", "requests": 15, "required": 12, "changed": true, "refusals": 0}
+{"event": "submit allowed", "elapsed": 798, "cost": 1.4428, "reason": "all steps done"}
