@@ -1,0 +1,56 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Huddle</title>
+<style>
+:root{font-family:Arial,sans-serif;color:#1d1c1d}*{box-sizing:border-box}body{margin:0;background:#f8f8f8}
+button{border:0;border-radius:4px;padding:9px 14px;color:#fff;cursor:pointer}
+[data-button-role=primary]{background:#007a5a;color:#ffffff}[data-button-role=danger]{background:#e01e5a;color:#ffffff}[data-button-role=secondary]{background:#1264a3;color:#ffffff}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}.sidebar{background:#3f0e40;color:#fff;padding:18px}.sidebar h1{margin:0 0 20px}.sidebar button{margin:4px 0}.main{display:flex;min-width:0}.messages{flex:1;padding:24px;min-width:0}.thread{width:340px;border-left:1px solid #ddd;background:#fff;padding:18px}.hidden{display:none!important}.row{background:#fff;padding:12px;margin:8px 0;border-radius:6px}.channel{display:block;width:100%;text-align:left;background:transparent;color:#fff}.channel:hover{background:#611f69}.auth{max-width:420px;margin:80px auto;background:#fff;padding:28px;border-radius:8px;box-shadow:0 2px 12px #ccc}.auth input,.form input,.form textarea{display:block;width:100%;padding:10px;margin:8px 0;border:1px solid #bbb;border-radius:4px}.toolbar{display:flex;gap:8px;align-items:center}.error{color:#b00020;min-height:20px}.empty{padding:50px;text-align:center;color:#666}
+</style></head>
+<body>
+<div id="auth-modal" class="auth">
+<h1>Huddle</h1><form id="auth-form" data-testid="auth-form" class="form">
+<input name="username" placeholder="Username" autocomplete="username">
+<input name="password" type="password" placeholder="Password" autocomplete="current-password">
+<input name="display_name" placeholder="Display name">
+<div id="auth-error" class="error"></div>
+<button id="auth-submit" data-testid="auth-submit" data-button-role="primary" type="submit">Sign up</button>
+<button id="auth-toggle" data-testid="auth-toggle" data-button-role="secondary" type="button">Log in instead</button>
+</form></div>
+<div id="workspace-settings-modal" class="hidden"></div><div id="channel-settings-modal" class="hidden"></div><div id="create-channel-modal" class="hidden"></div>
+<div id="app" class="app hidden">
+<aside class="sidebar"><h1 id="workspace-header" data-testid="workspace-header">Huddle</h1><div data-testid="current-user" id="current-user"></div>
+<div data-testid="channel-list" id="channel-list"></div><div data-testid="dms-list" id="dms-list"></div>
+<button id="new-channel-btn" data-testid="new-channel-btn" data-button-role="secondary">New channel</button>
+<button id="workspace-settings-btn" data-testid="workspace-settings-btn" data-button-role="secondary">Workspace settings</button>
+<button id="logout-btn" data-testid="logout-btn" data-button-role="danger">Log out</button>
+<form id="workspace-create-form" data-testid="workspace-create-form" class="form hidden"><input name="slug"><input name="name"><button data-testid="empty-state-create-workspace" data-button-role="primary">Create workspace</button></form>
+<form id="join-workspace-form" data-testid="join-workspace-form" class="form hidden"><input name="code"><button id="join-workspace-submit" data-testid="join-workspace-submit" data-button-role="primary">Join workspace</button><div id="join-workspace-error" data-testid="join-workspace-error" class="error"></div></form>
+</aside>
+<main class="main"><section class="messages"><header><h2 id="channel-title" data-testid="channel-title">Select a channel</h2><div id="channel-topic" data-testid="channel-topic"></div>
+<button id="channel-settings-btn" data-testid="channel-settings-btn" data-button-role="secondary">Channel settings</button></header>
+<div id="channel-settings-title" data-testid="channel-settings-title"></div><div id="channel-members-list" data-testid="channel-members-list"></div><div id="channel-member-row" data-testid="channel-member-row" class="hidden"></div>
+<form id="channel-add-member-form" data-testid="channel-add-member-form" class="hidden"><input id="channel-add-member-input" data-testid="channel-add-member-input"><button id="channel-add-member-submit" data-testid="channel-add-member-submit" data-button-role="primary">Add member</button></form>
+<form id="create-channel-form" data-testid="create-channel-form" class="hidden"><input name="name"><label><input id="create-channel-private" data-testid="create-channel-private" type="checkbox"> Private</label><button id="create-channel-submit" data-testid="create-channel-submit" data-button-role="primary">Create</button><button id="create-channel-cancel" data-testid="create-channel-cancel" data-button-role="secondary">Cancel</button></form>
+<div id="message-list" data-testid="message-list"><div class="empty" id="empty-state">No messages yet. Start the conversation.</div></div>
+<form id="composer" class="toolbar"><input id="message-input" data-testid="message-input" name="body" placeholder="Write a message"><button id="send-btn" data-testid="send-btn" data-button-role="primary">Send</button></form>
+</section><aside id="thread-panel" data-testid="thread-panel" class="thread hidden"><h3>Thread</h3><button id="close-thread" data-testid="close-thread" data-button-role="secondary">Close</button><div id="thread-messages"></div><form id="thread-form"><input id="thread-input" data-testid="thread-input"><button id="thread-send" data-testid="thread-send" data-button-role="primary">Reply</button></form></aside></main></div>
+<div id="workspace-settings" class="hidden"><button id="workspace-settings-close" data-testid="workspace-settings-close" data-button-role="secondary">Close</button><input id="workspace-name-input" data-testid="workspace-name-input"><select id="workspace-join-mode" data-testid="workspace-join-mode"></select><button id="workspace-general-submit" data-testid="workspace-general-submit" data-button-role="primary">Save</button></div>
+<div id="channel-settings" class="hidden"><button id="channel-settings-close" data-testid="channel-settings-close" data-button-role="secondary">Close</button><input id="channel-topic-input" data-testid="channel-topic-input"><button id="channel-topic-submit" data-testid="channel-topic-submit" data-button-role="primary">Save topic</button><button id="archive-channel-btn" data-testid="archive-channel-btn" data-button-role="danger">Archive</button><button id="unarchive-channel-btn" data-testid="unarchive-channel-btn" data-button-role="secondary">Unarchive</button></div>
+<div id="settings-tabs"><button id="settings-tab-members" data-testid="settings-tab-members">Members</button><button id="settings-tab-invitations" data-testid="settings-tab-invitations">Invitations</button><button id="settings-tab-general" data-testid="settings-tab-general">General</button><div id="settings-pane-members" data-testid="settings-pane-members"></div><div id="settings-pane-invitations" data-testid="settings-pane-invitations"></div><div id="settings-pane-general" data-testid="settings-pane-general"></div><div id="member-row" data-testid="member-row"></div><div id="role-badge" data-testid="role-badge"></div><select id="role-select" data-testid="role-select"></select></div>
+<button id="create-invitation-btn" data-testid="create-invitation-btn" data-button-role="secondary">Invite</button><form id="create-invitation-form" data-testid="create-invitation-form" class="hidden"><button id="create-invitation-submit" data-testid="create-invitation-submit" data-button-role="primary">Create invitation</button></form><div id="invitations-list" data-testid="invitations-list"></div><span id="invitation-code" data-testid="invitation-code"></span>
+<script>
+const $=id=>document.getElementById(id), api=(p,o={})=>fetch('/api'+p,{...o,headers:{'Content-Type':'application/json',...(o.headers||{}),...(localStorage.getItem('huddle.token')?{Authorization:'Bearer '+localStorage.getItem('huddle.token')}:{})}}).then(r=>r.json().then(x=>({ok:r.ok,status:r.status,...x})));
+let login=false,user=null,workspace=null,channel=null;
+function showApp(){ $('auth-modal').classList.add('hidden');$('app').classList.remove('hidden');$('current-user').textContent=user.display_name||user.username;loadWorkspaces()}
+async function loadWorkspaces(){let x=await api('/workspaces');workspace=x.workspaces?.[0];if(!workspace){$('workspace-create-form').classList.remove('hidden');return}let d=await api('/workspaces/'+workspace.slug);$('workspace-header').textContent=workspace.name;renderChannels(d.channels||[])}
+function renderChannels(cs){$('channel-list').innerHTML=cs.map(c=>`<button class="channel" data-testid="channel-entry" data-channel-id="${c.id}" data-channel-name="${c.name}"># ${c.name}</button>`).join('');document.querySelectorAll('[data-channel-id]').forEach(b=>b.onclick=()=>selectChannel(b.dataset.channelId,b.dataset.channelName))}
+async function selectChannel(id,name){channel={id,name};$('channel-title').textContent='# '+name;let x=await api('/channels/'+id+'/messages');$('message-list').innerHTML=(x.messages||[]).map(renderMessage).join('')||'<div class="empty">No messages yet. Start the conversation.</div>'}
+function renderMessage(m){return `<article data-testid="message" class="row" data-id="${m.id}"><b>${m.author?.display_name||''}</b> <time>${new Date(m.created_at).toLocaleString()}</time><div data-testid="message-body">${m.body}${m.edited_at?' <small>(edited)</small>':''}</div><button data-testid="open-thread-btn">Replies: ${m.reply_count||0}</button><button data-testid="reaction-button">🙂</button><span data-testid="reaction-chip"></span></article>`}
+$('auth-toggle').onclick=()=>{login=!login;$('auth-submit').textContent=login?'Log in':'Sign up';$('auth-toggle').textContent=login?'Sign up instead':'Log in instead'};
+$('auth-form').onsubmit=async e=>{e.preventDefault();let f=new FormData(e.target),body=Object.fromEntries(f);let x=await api(login?'/auth/login':'/auth/register',{method:'POST',body:JSON.stringify(body)});if(!x.ok){$('auth-error').textContent=x.error||'Invalid input';return}user=x.user;localStorage.setItem('huddle.token',x.token);window.__huddle_token=x.token;showApp()};
+$('logout-btn').onclick=()=>{localStorage.removeItem('huddle.token');location.reload()};
+$('composer').onsubmit=async e=>{e.preventDefault();if(!channel||!$('message-input').value.trim())return;await api('/channels/'+channel.id+'/messages',{method:'POST',body:JSON.stringify({body:$('message-input').value})});$('message-input').value='';selectChannel(channel.id,channel.name)};
+$('workspace-create-form').onsubmit=async e=>{e.preventDefault();let b=Object.fromEntries(new FormData(e.target));let x=await api('/workspaces',{method:'POST',body:JSON.stringify(b)});if(x.workspace){workspace=x.workspace;loadWorkspaces()}};
+$('new-channel-btn').onclick=()=>$('create-channel-form').classList.toggle('hidden');
+window.addEventListener('load',async()=>{let t=localStorage.getItem('huddle.token');if(t){let x=await api('/auth/me');if(x.user){user=x.user;showApp()}}});
+</script></body></html>
