@@ -35,13 +35,13 @@ environment:
   app_coverage: false
   restart_app: false
   # AIDEV-NOTE: milestone 3, section driver. false = baseline (the prompt is then unchanged).
-  section_driver: false
+  section_driver: true
   # AIDEV-NOTE: milestone 3, independent reviewer. false = baseline (the prompt is then unchanged).
   independent_reviewer: false
   # AIDEV-NOTE: milestone 3, conform contract checker. false = baseline (the prompt is then unchanged).
-  conform: false
+  conform: true
   # AIDEV-NOTE: milestone 3, ratchet (needs conform: true). false = baseline.
-  ratchet: false
+  ratchet: true
   env:
     PAGER: cat
     MANPAGER: cat
