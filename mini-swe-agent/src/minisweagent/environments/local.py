@@ -2,11 +2,13 @@ import os
 import platform
 import signal
 import subprocess
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
 
 from minisweagent.exceptions import Submitted
+from minisweagent.tools import conform, ratchet
 from minisweagent.tools.app_coverage import Coverage
 from minisweagent.tools.independent_reviewer import IndependentReviewer
 from minisweagent.tools.section_driver import SectionDriver, passive_opens
@@ -23,6 +25,13 @@ class LocalEnvironmentConfig(BaseModel):
     app_coverage_log_path: str = "/logs/agent/app_coverage.jsonl"
     restart_app: bool = False
     """Tell the agent about the `restart-app` command (Jessica's improvement; the command itself is always installed)."""
+    conform: bool = False
+    """Give the agent the `conform` contract checker, and refuse a submit below the pass-rate gate. With `section_driver`
+    on, `section-done` also runs the checker on the step's clauses."""
+    conform_log_path: str = "/logs/agent/conform.jsonl"
+    ratchet: bool = False
+    """Keep a snapshot of the best /app that `conform` has scored, warn about regressions, add `ratchet-restore`.
+    Needs `conform: true`. False = baseline behaviour."""
     section_driver: bool = False
     """Walk the agent through the task's sections one at a time, and refuse a submit until all are done."""
     section_driver_open_after_seconds: int = 2520
@@ -49,6 +58,7 @@ class LocalEnvironment:
                 self.config.section_driver_open_after_seconds,
                 self.config.section_driver_open_after_cost,
                 self.config.section_driver_log_path,
+                use_conform=self.config.conform,
             )
             if self.config.section_driver
             else None
@@ -65,6 +75,12 @@ class LocalEnvironment:
 
     def on_task(self, task: str, cost, ask) -> None:
         """Called by the agent before the first message: the task text, the money spent, and a way to ask the model separately."""
+        if self.config.conform:
+            conform.LOG_PATH = Path(self.config.conform_log_path)
+            conform.install()
+            if self.config.ratchet:
+                ratchet.turn_on()
+                ratchet.install()
         if self._driver:
             self._driver.begin(task, cost)
         if self._reviewer:
@@ -103,6 +119,10 @@ class LocalEnvironment:
         if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
             refusal = self._driver.check_submit() if self._driver else None
             refusal = refusal or (self._reviewer.check_submit() if self._reviewer else None)
+            refusal = refusal or (conform.check_submit({"MSWEA_CONFORM": "1"}) if self.config.conform else None)
+            if not refusal and self.config.conform and self.config.ratchet:
+                st = conform.load()
+                refusal = ratchet.check_submit(st.get("passed") if st.get("total") else None, conform._elapsed_min(), conform.ALLOW_AFTER_MIN)
             if refusal:
                 output["output"], output["returncode"] = refusal, 1
                 return

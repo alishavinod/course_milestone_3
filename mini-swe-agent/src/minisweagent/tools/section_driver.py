@@ -11,6 +11,8 @@ import re
 import time
 from pathlib import Path
 
+from minisweagent.tools import conform
+
 APP = Path("/app")
 COMMAND_PATH = Path("/usr/local/bin/section-done")
 MARKER = "__SECTION_DONE_REQUESTED__"
@@ -34,6 +36,24 @@ STEPS = (
     ("IRC gateway", ("IRC gateway",)),
     ("Web UI", ("UI overview", "Frontend hooks")),
 )  # fmt: skip
+# Which `conform` areas make up the check of a step (used only when the conform flag is on). The first "Final review"
+# part runs every clause; the other review parts keep the request-count rule.
+STEP_AREAS = {
+    "Architecture and resilience": ("health", "redis"),
+    "Accounts": ("auth", "profiles"),
+    "Workspaces": ("workspaces",),
+    "Channels": ("channels",),
+    "Messages, threads, reactions": ("messages",),
+    "DMs and files": ("dms", "files"),
+    "Search, slash commands, mentions, read state": ("search", "slash", "mentions", "read"),
+    "Groups, invitations, roles": ("groups", "invites"),
+    "WebSocket and performance": ("ws",),
+    "IRC gateway": ("irc",),
+    "Web UI": ("spa",),
+}
+CONFORM_SECONDS = 20
+# A check whose fixtures cannot be built yet is only put off while the step that builds those fixtures is still ahead.
+DEFER_UNTIL = {"users": "Accounts", "ws": "Workspaces", "members": "Channels", "chans": "Channels"}
 IGNORED = {
     "Caution and instructions to the LLM agent", "Caveats of mini-swe-agent (the harness you run in)",
     "Specs and existing code", "Process management — never kill by name", "Finish and verify before submitting",
@@ -106,7 +126,8 @@ def app_state():
 
 
 class SectionDriver:
-    def __init__(self, open_after_seconds, open_after_cost, log_path):
+    def __init__(self, open_after_seconds, open_after_cost, log_path, use_conform=False):
+        self.use_conform = use_conform
         self.open_after, self.open_cost, self.log_path = open_after_seconds, open_after_cost, Path(log_path)
         self.steps, self.index, self.cost = [], 0, lambda: 0.0
         self.started, self.submit_refusals = time.time(), 0
@@ -155,11 +176,32 @@ class SectionDriver:
                 "Build every rule of this section, then test each one with real requests, including its error cases "
                 "and from different nodes. Keep what already works."
             )
+        areas = self._conform_areas()
+        if areas is None:
+            gate = f"When it works, run `section-done` (it asks for at least {self._needed()} requests to the app in this step). "
+        else:
+            count = len([c for c in conform.CHECKS if not areas or c[0] in areas])
+            what = "every check" if not areas else f"this step's {count} check(s)"
+            run_it = "conform" if not areas else "conform " + " ".join(f"--area {a}" for a in areas)
+            gate = (
+                f"When it works, run `section-done`: it runs `conform` on {what} and needs them all to pass. "
+                f"Run `{run_it}` yourself first and fix what it lists. "
+            )
         return (
             f"STEP {self.index + 1} of {n}: {title}\n{job}\n"
-            f"When it works, run `section-done` (it asks for at least {self._needed()} requests to the app in this step). "
-            f"You have {self._left()}.\n\n{text}"
+            f"{gate}You have {self._left()}.\n\n{text}"
         )
+
+    def _conform_areas(self):
+        """None: this step uses the request-count rule. () : every conform check. Otherwise the areas of the step."""
+        if not self.use_conform or self.finished:
+            return None
+        title = self.steps[self.index][0]
+        if title in STEP_AREAS:
+            return STEP_AREAS[title]
+        if title.startswith(f"{REVIEW} 1 of"):
+            return ()
+        return None
 
     def observe(self, opened):
         """Called after every command with the number of connections it made."""
@@ -174,6 +216,12 @@ class SectionDriver:
     def done(self):
         if not self.steps or self.finished:
             return "All steps are done. Submit when you are ready."
+        areas = self._conform_areas()
+        if areas is not None:
+            try:
+                return self._done_with_conform(areas)
+            except Exception as e:  # a fault in the checker must never trap the agent: use the request-count rule
+                self._log("conform error", step=self.steps[self.index][0], error=f"{type(e).__name__}: {e}")
         title = self.steps[self.index][0]
         changed, needed = app_state() != self.state, self._needed()
         required = needed if changed else 2 * needed
@@ -192,6 +240,60 @@ class SectionDriver:
         if self.finished:
             return "section-done accepted. All steps are done. Check that the cluster starts cleanly, then submit."
         return "section-done accepted.\n\n" + self._show()
+
+    def _advance(self):
+        self.index += 1
+        self._new_step()
+        if self.finished:
+            return "section-done accepted. All steps are done. Check that the cluster starts cleanly, then submit."
+        return "section-done accepted.\n\n" + self._show()
+
+    def _done_with_conform(self, areas):
+        title = self.steps[self.index][0]
+        full = not areas
+        res = conform.run(areas=list(areas), budget=CONFORM_SECONDS)
+        conform.record(res, "full" if full else "step")
+        bad, deferred = conform.failing_of(res)
+        order = [t for t, _ in self.steps]
+
+        def due(r):  # must this step already provide what the check needs?
+            owner = DEFER_UNTIL.get(r.get("stage"))
+            return full or owner not in order or self.index >= order.index(owner)
+
+        blocked = [r for r in deferred if due(r)]
+        deferred = [r for r in deferred if r not in blocked]
+        down = bool(res.get("unreachable"))
+        ids = [r["id"] for r in bad + blocked]
+        if (down or bad or blocked) and self.done_refusals < DONE_REFUSALS_PER_STEP and not self._out_of_budget():
+            self.done_refusals += 1
+            self._log("done refused", step=title, conform=f"{res['passed']}/{res['total']}", failing=ids, unreachable=down)
+            head = f"section-done REFUSED for step {self.index + 1} ({title}): "
+            if down:
+                return head + (f"the app does not answer on port(s) {res['unreachable']}. Start the cluster, test this step, then run "
+                               "section-done again.")
+            lines = [head + f"conform ran {res['total']} check(s) for this step and {len(bad) + len(blocked)} cannot pass yet:"]
+            for r in bad[:4]:
+                lines.append(f"  [{r['id']}] {r['text'][:170]}")
+                lines.append(f"      why: {r['why'][:260]}")
+                if r.get("req"):
+                    lines.append(f"      request: {r['req'][:170]}")
+            if len(bad) > 4:
+                lines.append(f"  ... and {len(bad) - 4} more: run `conform{'' if full else ' ' + ' '.join('--area ' + a for a in areas)} --all`.")
+            if blocked:
+                why = blocked[0]["why"].replace("cannot run yet: ", "")[:300]
+                lines.append(f"  {len(blocked)} check(s) could not run ({', '.join(r['id'] for r in blocked[:8])}) because {why}")
+            if deferred:
+                lines.append(f"  ({len(deferred)} more check(s) of this step need features of later steps; they are re-checked in the final review.)")
+            lines.append(f"Fix these, test, then run section-done again ({DONE_REFUSALS_PER_STEP - self.done_refusals} refusal(s) left for this step).")
+            return "\n".join(lines)
+        self._log("done", step=title, conform=f"{res['passed']}/{res['total']}", failing=ids, deferred=len(deferred),
+                  refusals=self.done_refusals, unreachable=down)
+        refusals = self.done_refusals
+        msg = self._advance()
+        if bad or blocked or down:
+            what = "the app not answering" if down and not ids else f"{len(ids)} failing check(s): {', '.join(ids[:8])}"
+            return f"(section-done let this step through after {refusals} refusals with {what}; fix them in the final review.)\n" + msg
+        return msg
 
     def _out_of_budget(self):
         return time.time() - self.started >= self.open_after or self.cost() >= self.open_cost

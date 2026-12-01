@@ -1,0 +1,43 @@
+This is mini-swe-agent version 2.4.6.
+Check the v2 migration guide at https://klieret.short.gy/mini-v2-migration
+Loading global config from '/root/.config/mini-swe-agent/.env'
+Warning: Input is not a terminal (fd=0).
+Building agent config from specs: ['mini', '/tmp/mswea-config/custom.yaml', 
+'model.model_kwargs.extra_headers.X-Session-ID=final_task__cgpj6Ex__agent']
+╭───────────────────── Traceback (most recent call last) ──────────────────────╮
+│ /root/.local/share/uv/tools/mini-swe-agent/lib/python3.12/site-packages/mini │
+│ sweagent/run/mini.py:100 in main                                             │
+│                                                                              │
+│    97 │   │   console.print("[bold green]Got that, thanks![/bold green]")    │
+│    98 │                                                                      │
+│    99 │   model = get_model(config=config.get("model", {}))                  │
+│ ❱ 100 │   env = get_environment(config.get("environment", {}),               │
+│       default_type="local")                                                  │
+│   101 │   agent = get_agent(model, env, config.get("agent", {}),             │
+│       default_type="interactive")                                            │
+│   102 │   agent.run(run_task)                                                │
+│   103 │   if (output_path := config.get("agent", {}).get("output_path")):    │
+│                                                                              │
+│ /root/.local/share/uv/tools/mini-swe-agent/lib/python3.12/site-packages/mini │
+│ sweagent/environments/__init__.py:33 in get_environment                      │
+│                                                                              │
+│   30 def get_environment(config: dict, *, default_type: str = "") ->         │
+│      Environment:                                                            │
+│   31 │   config = copy.deepcopy(config)                                      │
+│   32 │   environment_class = config.pop("environment_class", default_type)   │
+│ ❱ 33 │   return get_environment_class(environment_class)(**config)           │
+│   34                                                                         │
+│                                                                              │
+│ /root/.local/share/uv/tools/mini-swe-agent/lib/python3.12/site-packages/mini │
+│ sweagent/environments/local.py:57 in __init__                                │
+│                                                                              │
+│    54 │   │   │   else None                                                  │
+│    55 │   │   )                                                              │
+│    56 │   │   self._driver = (                                               │
+│ ❱  57 │   │   │   SectionDriver(                                             │
+│    58 │   │   │   │   self.config.section_driver_open_after_seconds,         │
+│    59 │   │   │   │   self.config.section_driver_open_after_cost,            │
+│    60 │   │   │   │   self.config.section_driver_log_path,                   │
+╰──────────────────────────────────────────────────────────────────────────────╯
+TypeError: SectionDriver.__init__() got an unexpected keyword argument 
+'use_conform'
