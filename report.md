@@ -50,17 +50,18 @@ exactly the baseline.
 
 ## 2. Experiments
 
+Check results are given as three scores: Alisha's check suite (/215) · Jessica's check suite (/312) · merged suite (/345).
+
 | Setting | Repeat | Job folder | Check results | Cost | Ran checks (times) | Submitted with failures? | Problems |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Baseline | 1 | | | | | | |
-| Baseline | 2 | | | | | | |
-| Improvement 1 only | 1 | | | | | | |
-| Improvement 1 only | 2 | | | | | | |
-| Improvement 2 only | 1 | | | | | | |
-| Improvement 2 only | 2 | | | | | | |
-| All improvements | 1 | | | | | | |
-| All improvements | 2 | | | | | | |
-| All improvements + specs | 2 | | | | | | |
+| Baseline | 1 | `2026-11-19__16-41-19--baseline_run(1)` | 52 · 122 · 124 | $0.12 | ~15 own curl tests | Yes | Submitted after 3 minutes with most features missing |
+| Baseline | 2 | `2026-11-30__07-55-54--baseline_run(2)` | 61 · 132 · 136 | $0.07 | ~9 own curl tests | Yes | Submitted after 3 minutes with most features missing |
+| Improvement 1 only | 1 | `2026-12-02__18-59-20_driver_conform_ratchet(1)` | 93 · 288 · 297 | $3.03 | `conform` 80, `section-done` 14 | No (`conform` 69/69) | On Alisha's suite the app stopped answering partway through her checks |
+| Improvement 1 only | 2 | `2026-12-02__21-14-43_driver_conform_ratchet(2)` | 146 · 250 · 273 | $3.01 | `conform` 83, `section-done` 8 | Did not submit | Spent 15 min and $1.40 on one WebSocket speed check, then ran out of money; IRC and Web UI never built |
+| Improvement 2 only | 1 | `2026-12-02__22-11-25_reviewer_only(1)` | 133 · 252 · 257 | $2.11 | reviewer 10 rounds | Yes (43 open findings) | Reviewer let the submit through at the time limit |
+| Improvement 2 only | 2 | `2026-12-03__00-09-22_reviewer_only(2)` | 120 · 186 · 193 | $1.06 | reviewer 11 rounds | Yes (14 open findings) | Slow model (about 24 s per call); out of time with money left |
+| All improvements | 1 | `2026-12-03__14-04-40_all(1)` | 126 · 232 · 233 | $3.00 | `conform` 79, `section-done` 9 | Did not submit | Spent $1.37 on one read-state check, then ran out of money at 19 min; WebSocket, IRC, Web UI and reviewer never reached |
+| All improvements | 2 | `2026-12-03__14-47-42_all(2)` | 162 · 294 · 305 | $2.68 | `conform` 72, `section-done` 14, reviewer 2 rounds | Yes (25 open reviewer findings; `conform` 69/69) | None; all steps done by $1.93 |
 
 ## 3. Analysis
 
