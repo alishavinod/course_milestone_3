@@ -1,0 +1,16 @@
+{"event": "begin", "elapsed": 0, "cost": 0.0, "steps": ["Architecture and resilience", "Accounts", "Workspaces", "Channels", "Messages, threads, reactions", "DMs and files", "Search, slash commands, mentions, read state", "Groups, invitations, roles", "WebSocket and performance", "IRC gateway", "Web UI", "Final review 1 of 3", "Final review 2 of 3", "Final review 3 of 3"]}
+{"event": "done", "elapsed": 31, "cost": 0.0246, "step": "Architecture and resilience", "conform": "2/2", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 49, "cost": 0.0364, "step": "Accounts", "conform": "7/7", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 115, "cost": 0.0945, "step": "Workspaces", "conform": "11/11", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 140, "cost": 0.1201, "step": "Channels", "conform": "6/6", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 191, "cost": 0.2002, "step": "Messages, threads, reactions", "conform": "8/8", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 300, "cost": 0.2982, "step": "DMs and files", "conform": "5/5", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 457, "cost": 0.6649, "step": "Search, slash commands, mentions, read state", "conform": "9/9", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 514, "cost": 0.8545, "step": "Groups, invitations, roles", "conform": "4/4", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 772, "cost": 1.4333, "step": "WebSocket and performance", "conform": "7/7", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1030, "cost": 2.3446, "step": "IRC gateway", "conform": "6/6", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1067, "cost": 2.4832, "step": "Web UI", "conform": "4/4", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1149, "cost": 2.7749, "step": "Final review 1 of 3", "conform": "69/69", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1160, "cost": 2.8369, "step": "Final review 2 of 3", "requests": 15, "required": 24, "changed": false, "refusals": 0}
+{"event": "done", "elapsed": 1188, "cost": 2.9644, "step": "Final review 3 of 3", "requests": 37, "required": 24, "changed": false, "refusals": 0}
+{"event": "submit allowed", "elapsed": 1193, "cost": 3.0276, "reason": "all steps done"}

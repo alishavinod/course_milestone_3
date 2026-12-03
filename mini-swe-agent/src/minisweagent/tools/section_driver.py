@@ -8,6 +8,8 @@ A submit is refused until every step is done, or time or money is nearly used up
 import json
 import os
 import re
+import secrets
+import shutil
 import time
 from pathlib import Path
 
@@ -15,12 +17,12 @@ from minisweagent.tools import conform
 
 APP = Path("/app")
 COMMAND_PATH = Path("/usr/local/bin/section-done")
-MARKER = "__SECTION_DONE_REQUESTED__"
 SOURCE_SUFFIXES = {".py", ".sh", ".html", ".js", ".css", ".txt"}
 DONE_REFUSALS_PER_STEP = 3  # then the step is let through, so a step can never trap the agent
 SUBMIT_REFUSALS = 15
 MIN_REQUESTS, MAX_REQUESTS = 3, 12
 REVIEW, REVIEW_CHARS = "Final review", 8500
+STEP_CHARS, MAX_STEPS = 8500, 14  # a step must fit the 10,000 character output limit; more steps are merged
 
 # Which task headings make up a step. Headings the task adds later become steps of their own.
 STEPS = (
@@ -76,6 +78,33 @@ def split_task(task):
     return {k: v for k, v in sections.items() if v}
 
 
+def _pieces(text, size):
+    """Cuts text at line ends into pieces of at most `size` characters (a longer line is cut where it must be)."""
+    pieces = [""]
+    for line in text.splitlines(keepends=True):
+        while len(line) > size:
+            pieces.append(line[:size])
+            line = line[size:]
+        if len(pieces[-1]) + len(line) > size:
+            pieces.append("")
+        pieces[-1] += line
+    return [p.strip() for p in pieces if p.strip()]
+
+
+def fit_steps(steps):
+    """Splits a step too long to show at once, then merges the smallest neighbours while there are too many steps."""
+    out = []
+    for title, text in steps:
+        parts = _pieces(text, STEP_CHARS) if len(text) > STEP_CHARS else [text]
+        out += [(title if len(parts) == 1 else f"{title} (part {i} of {len(parts)})", t) for i, t in enumerate(parts, 1)]
+    while len(out) > MAX_STEPS:
+        size, i = min((len(out[i][1]) + len(out[i + 1][1]), i) for i in range(len(out) - 1))
+        if size > STEP_CHARS:
+            break
+        out[i : i + 2] = [(f"{out[i][0]} + {out[i + 1][0]}", f"{out[i][1]}\n\n{out[i + 1][1]}")]
+    return out
+
+
 def build_steps(task):
     sections = split_task(task)
     steps, used = [], set()
@@ -84,7 +113,7 @@ def build_steps(task):
         used.update(headings)
         if found:
             steps.append((title, "\n\n".join(f"### {h}\n\n{sections[h]}" for h in found)))
-    steps += [(h, f"### {h}\n\n{t}") for h, t in sections.items() if h not in used | IGNORED]
+    steps = fit_steps(steps + [(h, f"### {h}\n\n{t}") for h, t in sections.items() if h not in used | IGNORED])
     if not steps:
         return []
     # the review repeats every section, in parts that fit the harness's 10,000 character output limit
@@ -100,13 +129,17 @@ def count_rules(text):
     return len(re.findall(r"(?m)^\s*- ", text))
 
 
-def passive_opens():
-    """TCP connections accepted in this container so far (one per HTTP request, WebSocket or IRC connection)."""
+def read_opens():
+    """TCP connections accepted in this container so far (one per HTTP request, WebSocket or IRC connection), or None."""
     try:
         rows = [r.split() for r in Path("/proc/net/snmp").read_text().splitlines() if r.startswith("Tcp:")]
         return int(rows[1][rows[0].index("PassiveOpens")])
     except (OSError, ValueError, IndexError):
-        return 0
+        return None
+
+
+def passive_opens():
+    return read_opens() or 0
 
 
 def app_state():
@@ -131,17 +164,29 @@ class SectionDriver:
         self.open_after, self.open_cost, self.log_path = open_after_seconds, open_after_cost, Path(log_path)
         self.steps, self.index, self.cost = [], 0, lambda: 0.0
         self.started, self.submit_refusals = time.time(), 0
+        self.marker, self.counting = "", True
 
     def begin(self, task, cost):
         """Called once, with the task text and a function that returns the money spent so far."""
         self.steps, self.cost, self.started, self.index = build_steps(task), cost, time.time(), 0
+        # a new word every run, so text in the task or in /app cannot pass for `section-done`; the script prints it in
+        # two halves, so reading the script does not either
+        head, tail = "__SECTION_DONE_", secrets.token_hex(8) + "__"
+        self.marker = head + tail
+        try:
+            COMMAND_PATH.write_text(f"#!/bin/sh\nprintf '%s%s\\n' '{head}' '{tail}'\n")
+            COMMAND_PATH.chmod(0o755)
+            installed = shutil.which(COMMAND_PATH.name) == str(COMMAND_PATH)
+        except OSError:
+            installed = False
+        if self.steps and not installed:
+            self._log("off", reason=f"{COMMAND_PATH} could not be installed")
+            self.steps = []
+        self.counting = read_opens() is not None
+        if self.steps and not self.counting:
+            self._log("request count off", reason="/proc/net/snmp cannot be read")
         self._new_step()
         self._log("begin", steps=[t for t, _ in self.steps])
-        try:
-            COMMAND_PATH.write_text(f"#!/bin/sh\necho {MARKER}\n")
-            COMMAND_PATH.chmod(0o755)
-        except OSError:
-            pass
 
     @property
     def finished(self):
@@ -209,9 +254,9 @@ class SectionDriver:
 
     def rewrite(self, output):
         """Replaces the marker that `section-done` prints with the answer."""
-        if MARKER not in output.get("output", ""):
+        if not self.marker or self.marker not in output.get("output", ""):
             return
-        output["output"] = output["output"].replace(MARKER, self.done(), 1).replace(MARKER, "")
+        output["output"] = output["output"].replace(self.marker, self.done(), 1).replace(self.marker, "")
 
     def done(self):
         if not self.steps or self.finished:
@@ -225,7 +270,7 @@ class SectionDriver:
         title = self.steps[self.index][0]
         changed, needed = app_state() != self.state, self._needed()
         required = needed if changed else 2 * needed
-        if self.requests < required and self.done_refusals < DONE_REFUSALS_PER_STEP and not self._out_of_budget():
+        if self.counting and self.requests < required and self.done_refusals < DONE_REFUSALS_PER_STEP and not self._out_of_budget():
             self.done_refusals += 1
             self._log("done refused", step=title, requests=self.requests, required=required, changed=changed)
             why = "" if changed else " You also have not changed any file in /app during this step, so test more."

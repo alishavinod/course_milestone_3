@@ -33,6 +33,31 @@ STALLED_ROUNDS = 3
 IDLE_SUBMITS = 6  # submits without a change before the agent is let go
 WRITE_ATTEMPTS = 2
 TESTS_LEFT_OUT = re.compile(r"/app\b|\bsubprocess\b|\bopen\(|\bos\.|\bimport os\b|__import__|/proc\b")
+TEST_MODULES = {"time", "json", "re", "random", "string", "uuid", "urllib.parse", "secrets", "datetime", "base64", "hashlib",
+                "math", "itertools", "collections", "threading", "functools", "statistics", "socket", "struct"}
+TEST_BUILTINS_LEFT_OUT = {"eval", "exec", "compile", "open", "__import__", "globals", "locals", "vars", "setattr", "delattr",
+                          "breakpoint", "input", "help", "memoryview", "exit", "quit"}
+TEST_ATTRS_LEFT_OUT = {"sys", "os", "modules", "builtins", "subprocess", "system", "popen", "spawnv", "execv", "f_globals",
+                       "f_locals", "f_back", "f_builtins", "gi_frame", "cr_frame", "ag_frame", "tb_frame", "load_module",
+                       "import_module", "settrace", "setprofile"}
+
+
+def test_left_out(tree) -> str:
+    """What a review test may not use, as text, or "" if it uses only the helpers and harmless modules."""
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import | ast.ImportFrom):
+            for m in [n.module or ""] if isinstance(n, ast.ImportFrom) else [a.name for a in n.names]:
+                if m not in TEST_MODULES or (isinstance(n, ast.ImportFrom) and n.level):
+                    return f"import {m}"
+        elif isinstance(n, ast.Name) and (n.id in TEST_BUILTINS_LEFT_OUT or n.id.startswith("__")):
+            return n.id
+        elif isinstance(n, ast.Attribute) and (n.attr.startswith("_") or n.attr in TEST_ATTRS_LEFT_OUT):
+            return "." + n.attr
+        elif isinstance(n, ast.Call) and getattr(n.func, "id", "") in ("getattr", "hasattr"):
+            name = n.args[1] if len(n.args) > 1 else None
+            if not (isinstance(name, ast.Constant) and isinstance(name.value, str)) or name.value.startswith("_") or name.value in TEST_ATTRS_LEFT_OUT:
+                return f"{n.func.id} with a computed or private name"
+    return ""
 
 KIT_MISUSE = re.compile(r"'(Thing|Ws|IrcClient|Answer|Page)' object|unexpected keyword|positional argument")  # the test's own mistake
 
@@ -258,9 +283,9 @@ class IndependentReviewer:
             for d in getattr(node, "decorator_list", []):
                 if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "rule" and d.args and isinstance(d.args[0], ast.Constant):
                     functions[d.args[0].value] = functions.get(d.args[0].value, "") + ast.get_source_segment(source, node) + "\n"
-        banned = TESTS_LEFT_OUT.search(source)
+        banned = (m[0] if (m := TESTS_LEFT_OUT.search(source)) else "") or test_left_out(tree)
         if banned:
-            return [f"It contains `{banned[0]}`. Use only the helpers; do not read files or start programs."], everything, {}, "", 0
+            return [f"It contains `{banned}`. Use only the helpers and plain modules (json, re, time, urllib.parse ...); do not read files, start programs or reach into internals."], everything, {}, "", 0
         # a check that passes with no app at all, whatever it answers, is no evidence
         runs = [self._run(source, mode, 25) for mode in ("stub200", "stub404")]
         problems = [f"It does not run: {row['load_error']}" for rows in runs for row in rows if "load_error" in row][:1]

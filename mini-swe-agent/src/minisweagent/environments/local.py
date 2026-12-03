@@ -1,7 +1,9 @@
+import json
 import os
 import platform
 import signal
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +31,8 @@ class LocalEnvironmentConfig(BaseModel):
     """Give the agent the `conform` contract checker, and refuse a submit below the pass-rate gate. With `section_driver`
     on, `section-done` also runs the checker on the step's clauses."""
     conform_log_path: str = "/logs/agent/conform.jsonl"
+    conform_open_after_cost: float = 2.6
+    """The `conform` and `ratchet` submit gates let a submit through once this much money is spent."""
     ratchet: bool = False
     """Keep a snapshot of the best /app that `conform` has scored, warn about regressions, add `ratchet-restore`.
     Needs `conform: true`. False = baseline behaviour."""
@@ -44,10 +48,16 @@ class LocalEnvironmentConfig(BaseModel):
     independent_reviewer_log_path: str = "/logs/agent/independent_reviewer.jsonl"
 
 
+# The paths and ports `conform` tests. If the task text lacks any of them, the task is not the one `conform` was written for.
+CONFORM_ANCHORS = ("/api/health", "/api/auth/register", "/api/workspaces", "/api/channels", "/api/messages", "/api/dms",
+                   "/api/search", "6667", "8000", "8001", "8002")
+
+
 class LocalEnvironment:
     def __init__(self, *, config_class: type = LocalEnvironmentConfig, **kwargs):
         """This class executes bash commands directly on the local machine."""
         self.config = config_class(**kwargs)
+        self._conform_on, self._cost = self.config.conform, lambda: 0.0
         self._coverage = (
             Coverage(self.config.app_coverage_every, self.config.app_coverage_log_path)
             if self.config.app_coverage
@@ -75,13 +85,20 @@ class LocalEnvironment:
 
     def on_task(self, task: str, cost, ask) -> None:
         """Called by the agent before the first message: the task text, the money spent, and a way to ask the model separately."""
-        if self.config.conform:
+        self._cost = cost
+        self._conform_on = self.config.conform and all(a in task for a in CONFORM_ANCHORS)
+        if self.config.conform and not self._conform_on:
+            missing = [a for a in CONFORM_ANCHORS if a not in task]
+            with suppress(OSError), Path(self.config.conform_log_path).open("a") as log:
+                log.write(json.dumps({"event": "off: task does not fit", "missing": missing}) + "\n")
+        if self._conform_on:
             conform.LOG_PATH = Path(self.config.conform_log_path)
             conform.install()
             if self.config.ratchet:
                 ratchet.turn_on()
                 ratchet.install()
         if self._driver:
+            self._driver.use_conform = self._conform_on
             self._driver.begin(task, cost)
         if self._reviewer:
             self._reviewer.begin(task, cost, ask)
@@ -119,8 +136,9 @@ class LocalEnvironment:
         if lines and lines[0].strip() == "COMPLETE_TASK_AND_SUBMIT_FINAL_OUTPUT" and output["returncode"] == 0:
             refusal = self._driver.check_submit() if self._driver else None
             refusal = refusal or (self._reviewer.check_submit() if self._reviewer else None)
-            refusal = refusal or (conform.check_submit({"MSWEA_CONFORM": "1"}) if self.config.conform else None)
-            if not refusal and self.config.conform and self.config.ratchet:
+            gated = self._conform_on and self._cost() < self.config.conform_open_after_cost
+            refusal = refusal or (conform.check_submit({"MSWEA_CONFORM": "1"}) if gated else None)
+            if not refusal and gated and self.config.ratchet:
                 st = conform.load()
                 refusal = ratchet.check_submit(st.get("passed") if st.get("total") else None, conform._elapsed_min(), conform.ALLOW_AFTER_MIN)
             if refusal:

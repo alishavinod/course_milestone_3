@@ -1,0 +1,2 @@
+{"ts": 1796230491, "event": "snapshot", "passed": 69, "total": 69, "files": 6}
+{"ts": 1796230729, "event": "regression", "passed": 66, "best": 69, "lost": ["g1", "i1", "i2"]}
