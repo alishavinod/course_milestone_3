@@ -65,13 +65,19 @@ Check results are scores on our merged check suite (/345).
 
 ## 3. Analysis
 
-For each answer, name the runs you compared and give a results table.
-
 All scores below are on the merged suite (/345).
 
 ### Improvement 1
 
 We compared baseline runs 1 and 2 with improvement 1 only, runs 1 and 2.
+
+| Setting | Run 1 | Run 2 | Average | Gap between repeats |
+| --- | --- | --- | --- | --- |
+| Baseline | 124 | 136 | 130 | 12 |
+| Improvement 1 only | 297 | 273 | 285 | 24 |
+
+**How consistent:** the two runs were 24 points apart, but even the lower one (273) beat the better baseline by 137
+points, far more than the baselines differed from each other (12).
 
 1. **Does it help?** Yes, a lot. Our score more than doubled, from an average of 130 to 285. Both of our
    improvement 1 runs (297 and 273) beat both baselines (124 and 136).
@@ -93,6 +99,14 @@ We compared baseline runs 1 and 2 with improvement 1 only, runs 1 and 2.
 
 We compared baseline runs 1 and 2 with improvement 2 only, runs 1 and 2.
 
+| Setting | Run 1 | Run 2 | Average | Gap between repeats |
+| --- | --- | --- | --- | --- |
+| Baseline | 124 | 136 | 130 | 12 |
+| Improvement 2 only | 257 | 193 | 225 | 64 |
+
+**How consistent:** less consistent than improvement 1. The runs were 64 points apart, mostly because the model was
+much slower in run 2 (below). Still, the lower run (193) beat the better baseline by 57 points.
+
 1. **Does it help?** Yes, though less steadily than improvement 1. Our score rose from an average of 130 to 225.
    Both runs (257 and 193) beat both baselines, but they differed a lot from each other.
 2. **Did the agent use it?** Yes. The agent cannot skip it, because it runs at every submit.
@@ -112,6 +126,15 @@ We compared baseline runs 1 and 2 with improvement 2 only, runs 1 and 2.
 ### Do the improvements work well together?
 
 We compared improvement 1 only, improvement 2 only and All, runs 1 and 2 each.
+
+| Setting | Run 1 | Run 2 | Average | Gap between repeats |
+| --- | --- | --- | --- | --- |
+| Improvement 1 only | 297 | 273 | 285 | 24 |
+| Improvement 2 only | 257 | 193 | 225 | 64 |
+| All improvements | 233 | 305 | 269 | 72 |
+
+**How consistent:** All was the least consistent setting. Its repeats were 72 points apart: run 2 was our best run,
+and run 1 ran out of money before the reviewer could start.
 
 They work well together when the build runs smoothly, but under the $3 limit they compete for money.
 
@@ -140,6 +163,8 @@ They work well together when the build runs smoothly, but under the $3 limit the
       installed in every setting, but only `conform` mentions it.
     - `tasks/slack-clone-course/scoring/`: our merged check suite (`merged-suite/`) and `score_merged.sh`, which
       gives the scores in this report.
+    - `spec-copies/<job folder>/` (at the repo root): the `/spec` the agent got in each run. We used no specs, so
+      each holds only the empty `.gitkeep` that `milestone-3-specs/` holds.
   - **Changed:**
     - `environments/local.py`: the four switches. It installs the tools, gives them the task text and checks each
       command's output for `section-done` and the submit.
@@ -150,22 +175,27 @@ They work well together when the build runs smoothly, but under the $3 limit the
     - `tasks/slack-clone-course/course-staff-files/final_task/agent_llm_config/mswea-openai-gpt-5.6-luna-no-reasoning.yaml`:
       the four switches, and a prompt paragraph for each tool that only appears when its switch is on.
 - **Setup steps:**
-  1. Clone the repo and check out the `m3-improvements` branch.
+  1. Clone the repo (the `main` branch).
   2. Fill in `OPENAI_API_KEY` in `dev.env` at the repo root.
-  3. Make sure Docker is running and `harbor` is installed, as in the course setup.
-  4. Leave `milestone-3-specs/` empty (only `.gitkeep`). We did not use specs.
-  5. In the yaml above, set the four switches under `environment:` for the setting you want to run:
+  3. Make sure Docker is running and `uv` is installed, as in the course setup.
+  4. Link the spec folder (git does not keep this link, and the run script refuses to start without it):
+     ```bash
+     cd tasks/slack-clone-course/student-files
+     ln -sfn ../course-staff-files/final_task/environment/milestone-specs/milestone-3-specs spec
+     ```
+  5. Leave `milestone-3-specs/` as it is: empty except for `.gitkeep`. We did not use specs, so there is no
+     `/spec/README.md`. All our improvements are in the agent's code and prompts.
+  6. The four switches under `environment:` in the yaml above are all `true` on GitHub, which is our final setup
+     (All improvements). Nothing needs to change to replay it. To run another setting, set them as follows:
 
      | Setting | `section_driver` | `conform` | `ratchet` | `independent_reviewer` |
      | --- | --- | --- | --- | --- |
      | Baseline | false | false | false | false |
      | Improvement 1 only | true | true | true | false |
      | Improvement 2 only | false | false | false | true |
-     | All improvements | true | true | true | true |
-
-     All four are false on GitHub, which is the baseline.
+     | All improvements (final) | true | true | true | true |
 - **Commands:**
-  - Run the agent (twice for each setting; each run is limited to $3 and 50 minutes):
+  - Run the agent from an empty `/app` (each run is limited to $3 and 50 minutes):
     ```bash
     cd tasks/slack-clone-course/student-files
     ./run_student_openai.sh 3
