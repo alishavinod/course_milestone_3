@@ -11,7 +11,6 @@ from pydantic import BaseModel
 
 from minisweagent.exceptions import Submitted
 from minisweagent.tools import conform, ratchet
-from minisweagent.tools.app_coverage import Coverage
 from minisweagent.tools.independent_reviewer import IndependentReviewer
 from minisweagent.tools.section_driver import SectionDriver, passive_opens
 from minisweagent.utils.serialize import recursive_merge
@@ -21,12 +20,6 @@ class LocalEnvironmentConfig(BaseModel):
     cwd: str = ""
     env: dict[str, str] = {}
     timeout: int = 30
-    app_coverage: bool = False
-    """Report which routes and UI hooks the app serves, every few commands and through `app-coverage`."""
-    app_coverage_every: int = 8
-    app_coverage_log_path: str = "/logs/agent/app_coverage.jsonl"
-    restart_app: bool = False
-    """Tell the agent about the `restart-app` command (Jessica's improvement; the command itself is always installed)."""
     conform: bool = False
     """Give the agent the `conform` contract checker, and refuse a submit below the pass-rate gate. With `section_driver`
     on, `section-done` also runs the checker on the step's clauses."""
@@ -58,11 +51,6 @@ class LocalEnvironment:
         """This class executes bash commands directly on the local machine."""
         self.config = config_class(**kwargs)
         self._conform_on, self._cost = self.config.conform, lambda: 0.0
-        self._coverage = (
-            Coverage(self.config.app_coverage_every, self.config.app_coverage_log_path)
-            if self.config.app_coverage
-            else None
-        )
         self._driver = (
             SectionDriver(
                 self.config.section_driver_open_after_seconds,
@@ -126,8 +114,6 @@ class LocalEnvironment:
             self._driver.observe(passive_opens() - opened)
             self._driver.rewrite(output)
         self._check_finished(output)
-        if self._coverage:
-            output["output"] += self._coverage.after_command()
         return output
 
     def _check_finished(self, output: dict):
