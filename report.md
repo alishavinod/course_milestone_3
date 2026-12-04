@@ -52,15 +52,18 @@ exactly the baseline.
 
 Check results are scores on our merged check suite (/345).
 
+We also ran our specs and checks from earlier milestones with these improvements, but we did not find a satisfactory
+improvement in performance, price, or processing time, so we left them out of our final setup and of the table below.
+
 | Setting | Repeat | Job folder | Check results | Cost | Ran checks (times) | Submitted with failures? | Problems |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Baseline | 1 | `2026-11-19__16-41-19--baseline_run(1)` | 124/345 | $0.12 | ~15 own curl tests | Yes | Submitted after 3 minutes with most features missing |
 | Baseline | 2 | `2026-11-30__07-55-54--baseline_run(2)` | 136/345 | $0.07 | ~9 own curl tests | Yes | Submitted after 3 minutes with most features missing |
-| Improvement 1 only | 1 | `2026-12-02__18-59-20_driver_conform_ratchet(1)` | 297/345 | $3.03 | `conform` 80, `section-done` 14 | No (`conform` 69/69) | None |
+| Improvement 1 only | 1 | `2026-12-02__18-59-20_driver_conform_ratchet(1)` | 297/345 | $3.03 | `conform` 80, `section-done` 14 | No failures shown by `conform` (69/69); 297/345 on the merged suite | None |
 | Improvement 1 only | 2 | `2026-12-02__21-14-43_driver_conform_ratchet(2)` | 273/345 | $3.01 | `conform` 83, `section-done` 8 | Did not submit | Spent 15 min and $1.40 on one WebSocket speed check, then ran out of money; IRC and Web UI never built |
-| Improvement 2 only | 1 | `2026-12-02__22-11-25_reviewer_only(1)` | 257/345 | $2.11 | reviewer 10 rounds | Yes (43 open findings) | Reviewer let the submit through at the time limit |
+| Improvement 2 only | 1 | `2026-12-02__22-11-25_reviewer_only(1)` | 257/345 | $2.11 | reviewer 10 rounds | Yes (43 open findings) | Reviewer let the submit through at the time or money limit |
 | Improvement 2 only | 2 | `2026-12-03__00-09-22_reviewer_only(2)` | 193/345 | $1.06 | reviewer 11 rounds | Yes (14 open findings) | Slow model (about 24 s per call); out of time with money left |
-| All improvements | 1 | `2026-12-03__14-04-40_all(1)` | 233/345 | $3.00 | `conform` 79, `section-done` 9 | Did not submit | Spent $1.37 on one read-state check, then ran out of money at 19 min; WebSocket, IRC, Web UI and reviewer never reached |
+| All improvements | 1 | `2026-12-03__14-04-40_all(1)` | 233/345 | $3.00 | `conform` 79, `section-done` 8 (+1 refused) | Did not submit | Spent $1.37 on one read-state check, then ran out of money at 19 min; WebSocket, IRC, Web UI and reviewer never reached |
 | All improvements | 2 | `2026-12-03__14-47-42_all(2)` | 305/345 | $2.68 | `conform` 72, `section-done` 14, reviewer 2 rounds | Yes (25 open reviewer findings; `conform` 69/69) | None; all steps done by $1.93 |
 
 ## 3. Analysis
@@ -111,7 +114,7 @@ much slower in run 2 (below). Still, the lower run (193) beat the better baselin
    Both runs (257 and 193) beat both baselines, but they differed a lot from each other.
 2. **Did the agent use it?** Yes. The agent cannot skip it, because it runs at every submit.
    - It refused 10 and 11 submits, and each time the agent went back to fixing what it was given.
-   - The open findings fell from 155 to 34 in run 1, and from 142 to 13 in run 2.
+   - The open findings fell from 155 to a low of 34 (43 at submit) in run 1, and from 142 to a low of 13 (14 at submit) in run 2.
    - The judge threw out 29 of 270 and 21 of 206 failures as not required by the task, so the agent was not sent
      after mistakes in the reviewer's own tests.
 3. **Why or why not?**
@@ -163,8 +166,8 @@ They work well together when the build runs smoothly, but under the $3 limit the
       installed in every setting, but only `conform` mentions it.
     - `tasks/slack-clone-course/scoring/`: our merged check suite (`merged-suite/`) and `score_merged.sh`, which
       gives the scores in this report.
-    - `spec-copies/<job folder>/` (at the repo root): the `/spec` the agent got in each run. We used no specs, so
-      each holds only the empty `.gitkeep` that `milestone-3-specs/` holds.
+    - `spec-copies/<job folder>/` (at the repo root): the `/spec` the agent got in each run. Our final setup uses no specs
+      (see Experiments), so each holds only the empty `.gitkeep` that `milestone-3-specs/` holds.
   - **Changed:**
     - `environments/local.py`: the four switches. It installs the tools, gives them the task text and checks each
       command's output for `section-done` and the submit.
@@ -183,7 +186,7 @@ They work well together when the build runs smoothly, but under the $3 limit the
      cd tasks/slack-clone-course/student-files
      ln -sfn ../course-staff-files/final_task/environment/milestone-specs/milestone-3-specs spec
      ```
-  5. Leave `milestone-3-specs/` as it is: empty except for `.gitkeep`. We did not use specs, so there is no
+  5. Leave `milestone-3-specs/` as it is: empty except for `.gitkeep`. Our final setup uses no specs (see Experiments), so there is no
      `/spec/README.md`. All our improvements are in the agent's code and prompts.
   6. The four switches under `environment:` in the yaml above are all `true` on GitHub, which is our final setup
      (All improvements). Nothing needs to change to replay it. To run another setting, set them as follows:
