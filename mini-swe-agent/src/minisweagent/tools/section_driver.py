@@ -21,6 +21,8 @@ SOURCE_SUFFIXES = {".py", ".sh", ".html", ".js", ".css", ".txt"}
 DONE_REFUSALS_PER_STEP = 3  # then the step is let through, so a step can never trap the agent
 SUBMIT_REFUSALS = 15
 MIN_REQUESTS, MAX_REQUESTS = 3, 12
+PACE_MONEY, PACE_TIME = 2.0, 3.0  # a step may use this many times its fair share of what is left before it is closed
+PACE_MIN_MONEY, PACE_MIN_SECONDS = 0.30, 300  # but never less than this, so a short step is not cut at once
 REVIEW, REVIEW_CHARS = "Final review", 8500
 STEP_CHARS, MAX_STEPS = 8500, 14  # a step must fit the 10,000 character output limit; more steps are merged
 
@@ -194,6 +196,14 @@ class SectionDriver:
 
     def _new_step(self):
         self.requests, self.done_refusals, self.state = 0, 0, app_state()
+        self.step_at, self.step_cost = time.time(), self.cost()
+        left = max(1, len(self.steps) - self.index)
+        money = max(0.0, self.open_cost - self.step_cost) / left
+        seconds = max(0.0, self.open_after - (self.step_at - self.started)) / left
+        self.pace_money, self.pace_seconds = max(PACE_MIN_MONEY, PACE_MONEY * money), max(PACE_MIN_SECONDS, PACE_TIME * seconds)
+
+    def _over_pace(self):
+        return (self.cost() - self.step_cost >= self.pace_money) or (time.time() - self.step_at >= self.pace_seconds)
 
     def intro(self):
         return "" if self.finished else self._show()
@@ -255,6 +265,14 @@ class SectionDriver:
     def rewrite(self, output):
         """Replaces the marker that `section-done` prints with the answer."""
         if not self.marker or self.marker not in output.get("output", ""):
+            if self.steps and not self.finished and not self._out_of_budget() and self._over_pace():
+                title = self.steps[self.index][0]
+                self._log("step closed", step=title, spent=round(self.cost() - self.step_cost, 3), seconds=round(time.time() - self.step_at))
+                output["output"] = (
+                    output.get("output", "") + f"\n\nSTEP CLOSED: step {self.index + 1} ({title}) used more than its share of the time and "
+                    "money, so the next step starts now. What is still failing in it comes back in the final review. Do not return to it "
+                    "until then.\n\n" + self._advance().replace("section-done accepted.", "", 1).lstrip()
+                )
             return
         output["output"] = output["output"].replace(self.marker, self.done(), 1).replace(self.marker, "")
 

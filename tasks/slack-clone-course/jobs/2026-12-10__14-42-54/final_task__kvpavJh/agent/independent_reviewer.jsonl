@@ -1,0 +1,2 @@
+{"event": "begin", "elapsed": 0, "cost": 0.0, "sections": {"REST conventions": 6, "Accounts and profiles": 6, "Workspaces and roles": 10, "Channels": 9, "Messages, threads, reactions": 7, "DMs and files": 5, "Search, slash commands, mentions, read state": 6, "Groups and invitations": 4, "WebSocket and performance": 5, "IRC gateway": 5, "Web UI behaviour": 9, "Web UI hooks": 6, "Resilience and dependencies": 5}}
+{"event": "submit allowed", "elapsed": 1154, "cost": 2.684, "reason": "time or money", "reviews": 0}

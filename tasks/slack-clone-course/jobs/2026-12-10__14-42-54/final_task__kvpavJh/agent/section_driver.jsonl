@@ -1,0 +1,18 @@
+{"event": "begin", "elapsed": 0, "cost": 0.0, "steps": ["Architecture and resilience", "Accounts", "Workspaces", "Channels", "Messages, threads, reactions", "DMs and files", "Search, slash commands, mentions, read state", "Groups, invitations, roles", "WebSocket and performance", "IRC gateway", "Web UI", "Final review 1 of 3", "Final review 2 of 3", "Final review 3 of 3"]}
+{"event": "done", "elapsed": 36, "cost": 0.0199, "step": "Architecture and resilience", "conform": "2/2", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 174, "cost": 0.0898, "step": "Accounts", "conform": "7/7", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 232, "cost": 0.1741, "step": "Workspaces", "conform": "11/11", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 309, "cost": 0.3194, "step": "Channels", "conform": "6/6", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 406, "cost": 0.5226, "step": "Messages, threads, reactions", "conform": "8/8", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 511, "cost": 0.6848, "step": "DMs and files", "conform": "5/5", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done refused", "elapsed": 641, "cost": 1.0779, "step": "Search, slash commands, mentions, read state", "conform": "8/9", "failing": ["rs2"], "unreachable": false}
+{"event": "done refused", "elapsed": 677, "cost": 1.1833, "step": "Search, slash commands, mentions, read state", "conform": "8/9", "failing": ["rs2"], "unreachable": false}
+{"event": "step closed", "elapsed": 681, "cost": 1.2042, "step": "Search, slash commands, mentions, read state", "spent": 0.519, "seconds": 169}
+{"event": "done", "elapsed": 771, "cost": 1.6052, "step": "Groups, invitations, roles", "conform": "4/4", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 927, "cost": 1.9011, "step": "WebSocket and performance", "conform": "7/7", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "step closed", "elapsed": 1039, "cost": 2.2155, "step": "IRC gateway", "spent": 0.314, "seconds": 112}
+{"event": "done", "elapsed": 1068, "cost": 2.3367, "step": "Web UI", "conform": "4/4", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1115, "cost": 2.4596, "step": "Final review 1 of 3", "conform": "69/69", "failing": [], "deferred": 0, "refusals": 0, "unreachable": false}
+{"event": "done", "elapsed": 1123, "cost": 2.5221, "step": "Final review 2 of 3", "requests": 349, "required": 24, "changed": false, "refusals": 0}
+{"event": "done", "elapsed": 1148, "cost": 2.6195, "step": "Final review 3 of 3", "requests": 15, "required": 24, "changed": false, "refusals": 0}
+{"event": "submit allowed", "elapsed": 1154, "cost": 2.684, "reason": "all steps done"}
